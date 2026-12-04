@@ -15,7 +15,7 @@ app.get('/api/rate/:currency', async (req, res) => {
     }
 });
 
-// --- ЗАДАНИЕ 2: Динамика курса за период ---
+        // --- ЗАДАНИЕ 2 (Промисификация) ---
         function httpGet(url) {
             return new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
@@ -45,27 +45,27 @@ app.get('/api/rate/:currency', async (req, res) => {
                 .then(data => {
                     document.getElementById("loader2").style.display = "none";
                     
-                    // --- ГЛАВНАЯ ПРОВЕРКА ---
-                    // Если сервер вернул не массив (например, объект с ошибкой), мы это ловим
-                    if (!Array.isArray(data)) {
-                        alert("Сервер не вернул список. Возможно, выбранные даты некорректны или это будущее время.\nОтвет сервера: " + JSON.stringify(data));
-                        return; // Останавливаем выполнение, чтобы не было ошибки
+                    // Проверяем, пришел ли массив
+                    if (!Array.isArray(data) || data.length === 0) {
+                        // Если данных нет, выводим сообщение прямо в таблицу, без алертов
+                        document.getElementById("table2").style.display = "table";
+                        document.getElementById("body2").innerHTML = `<tr><td colspan="2" style="color: red; font-weight: bold;">Нет данных за этот период. Возможно, это выходные или праздники. Попробуйте выбрать будние дни (например, с 1 по 10 ноября).</td></tr>`;
+                        return;
                     }
 
                     document.getElementById("table2").style.display = "table";
                     let tbody = document.getElementById("body2");
                     tbody.innerHTML = "";
                     
-                    // Перебираем массив
                     data.forEach(item => {
-                        // Отрезаем время от даты (формат обычно YYYY-MM-DDT00:00:00)
                         let date = item.Date.split("T")[0]; 
                         tbody.innerHTML += `<tr><td>${date}</td><td>${item.Cur_OfficialRate}</td></tr>`;
                     });
                 })
                 .catch(error => {
-                    alert("Ошибка сети: " + error.message);
                     document.getElementById("loader2").style.display = "none";
+                    document.getElementById("table2").style.display = "table";
+                    document.getElementById("body2").innerHTML = `<tr><td colspan="2" style="color: red;">Ошибка сети: проверьте соединение.</td></tr>`;
                 });
         }
 
