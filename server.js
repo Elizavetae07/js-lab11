@@ -20,9 +20,9 @@ app.get('/api/dynamics/:currency', async (req, res) => {
     try {
         let { start, end } = req.query;
 
-        // Функция для переделывания "01.11.2026" в "2026-11-01"
+        // Функция для переделывания "01.12.2026" в "2026-12-01"
         const fixDate = (dateStr) => {
-            if (dateStr.includes('-')) return dateStr; // Уже правильный формат
+            if (dateStr.includes('-')) return dateStr; // Уже в правильном формате
             let parts = dateStr.split('.');
             if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
             return dateStr;
@@ -31,8 +31,8 @@ app.get('/api/dynamics/:currency', async (req, res) => {
         let startDate = fixDate(start);
         let endDate = fixDate(end);
 
-        // 150 — это ID Шведской кроны (SEK) в базе Нацбанка
-        const url = `https://api.nbrb.by/exrates/rates/dynamics/150?startDate=${startDate}&endDate=${endDate}`;
+        // ВАЖНО: Используем правильный ID = 464 для шведской кроны (SEK)
+        const url = `https://api.nbrb.by/exrates/rates/dynamics/464?startDate=${startDate}&endDate=${endDate}`;
         
         const response = await fetch(url);
         const data = await response.json();
