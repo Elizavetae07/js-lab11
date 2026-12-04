@@ -20,6 +20,7 @@
     </style>
 </head>
 <body>
+
     <h1>Лабораторная работа №11 (Вариант 18 — Швеция)</h1>
 
     <div class="tabs">
@@ -28,6 +29,7 @@
         <button onclick="openTab(3)">Задание 3 (Fetch/Async)</button>
     </div>
 
+    <!-- ЗАДАНИЕ 1 -->
     <div id="tab1" class="tab-content active">
         <h2>Текущий курс (XMLHttpRequest)</h2>
         <div id="loader1" class="loader">Загрузка...</div>
@@ -37,6 +39,7 @@
         </table>
     </div>
 
+    <!-- ЗАДАНИЕ 2 -->
     <div id="tab2" class="tab-content">
         <h2>Динамика курса за период (Промисификация)</h2>
         <div>
@@ -51,6 +54,7 @@
         </table>
     </div>
 
+    <!-- ЗАДАНИЕ 3 -->
     <div id="tab3" class="tab-content">
         <h2>Конвертация валют (Fetch / async-await)</h2>
         <p>Валюта 18 (Швеция) в сравнении с соседними (17 — Афганистан, 19 — Украина)</p>
@@ -62,6 +66,7 @@
     </div>
 
     <script>
+        // Переключение вкладок
         function openTab(num) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tabs button').forEach(el => el.classList.remove('active'));
@@ -71,6 +76,7 @@
             if (num === 3 && document.getElementById('body3').innerHTML === '') loadTask3();
         }
 
+        // --- ЗАДАНИЕ 1 ---
         function loadTask1() {
             const request = new XMLHttpRequest();
             request.open("GET", "/api/rate/SEK", true);
@@ -92,6 +98,7 @@
             request.send();
         }
 
+        // --- ЗАДАНИЕ 2 (Промисификация) ---
         function httpGet(url) {
             return new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
@@ -118,9 +125,8 @@
                     document.getElementById("loader2").style.display = "none";
                     document.getElementById("table2").style.display = "table";
                     
-                    // Защита от пустых данных (выходные)
                     if (!Array.isArray(data) || data.length === 0) {
-                        document.getElementById("body2").innerHTML = `<tr><td colspan="2" style="color: red; font-weight: bold;">Нет данных за этот период (выходные/праздники). Выберите будние дни!</td></tr>`;
+                        document.getElementById("body2").innerHTML = `<tr><td colspan="2" style="color: red; font-weight: bold;">Нет данных за этот период. Нацбанк не хранит историю так далеко или это выходные.</td></tr>`;
                         return;
                     }
 
@@ -138,6 +144,7 @@
                 });
         }
 
+        // --- ЗАДАНИЕ 3 (Fetch + Async/Await) ---
         async function loadTask3() {
             try {
                 const response = await fetch("/api/convert");
