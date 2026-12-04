@@ -19,19 +19,20 @@ app.get('/api/rate/:currency', async (req, res) => {
 app.get('/api/dynamics/:currency', async (req, res) => {
     try {
         let { start, end } = req.query;
-        
-        let startDate = new Date(start);
-        let endDate = new Date(end);
-        let today = new Date();
-        let minDate = new Date();
-        minDate.setDate(today.getDate() - 365); 
 
-        if (startDate < minDate) startDate = minDate;
-        if (endDate > today) endDate = today;
-        if (startDate > endDate) startDate = endDate;
+        // Функция для переделывания "01.11.2026" в "2026-11-01"
+        const fixDate = (dateStr) => {
+            if (dateStr.includes('-')) return dateStr; // Уже правильный формат
+            let parts = dateStr.split('.');
+            if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+            return dateStr;
+        };
 
-        const formatDate = (d) => d.toISOString().split('T')[0];
-        const url = `https://api.nbrb.by/exrates/rates/dynamics/${req.params.currency}?startDate=${formatDate(startDate)}&endDate=${formatDate(endDate)}`;
+        let startDate = fixDate(start);
+        let endDate = fixDate(end);
+
+        // 150 — это ID Шведской кроны (SEK) в базе Нацбанка
+        const url = `https://api.nbrb.by/exrates/rates/dynamics/150?startDate=${startDate}&endDate=${endDate}`;
         
         const response = await fetch(url);
         const data = await response.json();
