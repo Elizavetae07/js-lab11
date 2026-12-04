@@ -16,17 +16,58 @@ app.get('/api/rate/:currency', async (req, res) => {
 });
 
 // --- ЗАДАНИЕ 2: Динамика курса за период ---
-app.get('/api/dynamics/:currency', async (req, res) => {
-    try {
-        const { start, end } = req.query;
-        const url = `https://api.nbrb.by/exrates/rates/dynamics/${req.params.currency}?startDate=${start}&endDate=${end}`;
-        const response = await fetch(url);
-        const data = await response.json();
-        res.json(data);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+        function httpGet(url) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', url, true);
+                xhr.onload = () => {
+                    if (xhr.status === 200) resolve(JSON.parse(xhr.responseText));
+                    else reject(new Error(xhr.statusText));
+                };
+                xhr.onerror = () => reject(new Error("Network Error"));
+                xhr.send();
+            });
+        }
+
+        function loadDynamics() {
+            let start = document.getElementById("startDate").value;
+            let end = document.getElementById("endDate").value;
+            
+            if(!start || !end) {
+                alert("Выберите даты начала и конца периода!");
+                return;
+            }
+
+            document.getElementById("loader2").style.display = "block";
+            document.getElementById("table2").style.display = "none";
+
+            httpGet(`/api/dynamics/SEK?start=${start}&end=${end}`)
+                .then(data => {
+                    document.getElementById("loader2").style.display = "none";
+                    
+                    // --- ГЛАВНАЯ ПРОВЕРКА ---
+                    // Если сервер вернул не массив (например, объект с ошибкой), мы это ловим
+                    if (!Array.isArray(data)) {
+                        alert("Сервер не вернул список. Возможно, выбранные даты некорректны или это будущее время.\nОтвет сервера: " + JSON.stringify(data));
+                        return; // Останавливаем выполнение, чтобы не было ошибки
+                    }
+
+                    document.getElementById("table2").style.display = "table";
+                    let tbody = document.getElementById("body2");
+                    tbody.innerHTML = "";
+                    
+                    // Перебираем массив
+                    data.forEach(item => {
+                        // Отрезаем время от даты (формат обычно YYYY-MM-DDT00:00:00)
+                        let date = item.Date.split("T")[0]; 
+                        tbody.innerHTML += `<tr><td>${date}</td><td>${item.Cur_OfficialRate}</td></tr>`;
+                    });
+                })
+                .catch(error => {
+                    alert("Ошибка сети: " + error.message);
+                    document.getElementById("loader2").style.display = "none";
+                });
+        }
 
 // --- ЗАДАНИЕ 3: Конвертация (получаем сразу несколько валют) ---
 app.get('/api/convert', async (req, res) => {
