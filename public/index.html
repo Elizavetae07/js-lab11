@@ -72,6 +72,7 @@
             document.querySelectorAll('.tabs button').forEach(el => el.classList.remove('active'));
             document.getElementById('tab' + num).classList.add('active');
             document.querySelectorAll('.tabs button')[num - 1].classList.add('active');
+            
             if (num === 1 && document.getElementById('body1').innerHTML === '') loadTask1();
             if (num === 3 && document.getElementById('body3').innerHTML === '') loadTask3();
         }
@@ -126,7 +127,7 @@
                     document.getElementById("table2").style.display = "table";
                     
                     if (!Array.isArray(data) || data.length === 0) {
-                        document.getElementById("body2").innerHTML = `<tr><td colspan="2" style="color: red; font-weight: bold;">Нет данных за этот период. Нацбанк не хранит историю так далеко или это выходные.</td></tr>`;
+                        document.getElementById("body2").innerHTML = `<tr><td colspan="2" style="color: red; font-weight: bold;">Нет данных за этот период. Возможно, это выходные дни.</td></tr>`;
                         return;
                     }
 
