@@ -2,63 +2,194 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8" />
-    <title>Ребковец Елизавета — Лаба 11 (Вариант 18)</title>
+    <title>Ребковец Елизавета — Лаба 11</title>
     <style>
         body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; text-align: center; }
-        table { border-collapse: collapse; margin: 20px auto; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 80%; max-width: 800px; }
+        .tabs { margin-bottom: 20px; }
+        .tabs button { padding: 10px 20px; margin: 0 5px; cursor: pointer; border: none; background: #bdc3c7; border-radius: 5px; font-size: 16px; transition: 0.3s; }
+        .tabs button.active { background: #00509e; color: white; }
+        .tab-content { display: none; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+        
+        table { border-collapse: collapse; margin: 20px auto; width: 100%; }
         th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
         th { background-color: #00509e; color: white; }
         tr:nth-child(even) { background-color: #f2f2f2; }
-        .flag { font-size: 30px; }
-        #loading { color: #e67e22; font-weight: bold; font-size: 18px; }
+        
+        input[type="date"] { padding: 8px; margin: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        button.action-btn { padding: 8px 15px; background: #27ae60; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button.action-btn:hover { background: #2ecc71; }
+        .loader { color: #e67e22; font-weight: bold; }
     </style>
 </head>
 <body>
 
-    <h2>Курс валюты: Швеция (Шведская крона)</h2>
-    <div id="loading">Загрузка данных...</div>
-    
-    <table id="resultTable" style="display:none;">
-        <thead>
-            <tr>
-                <th>Флаг</th>
-                <th>Страна</th>
-                <th>Название валюты (EN)</th>
-                <th>Название валюты (BY)</th>
-                <th>Курс к BYN</th>
-            </tr>
-        </thead>
-        <tbody id="tableBody"></tbody>
-    </table>
+    <h1>Лабораторная работа №11 (Вариант 18 — Швеция)</h1>
+
+    <!-- Вкладки -->
+    <div class="tabs">
+        <button class="active" onclick="openTab(1)">Задание 1 (XHR)</button>
+        <button onclick="openTab(2)">Задание 2 (Промисы)</button>
+        <button onclick="openTab(3)">Задание 3 (Fetch/Async)</button>
+    </div>
+
+    <!-- ЗАДАНИЕ 1 -->
+    <div id="tab1" class="tab-content active">
+        <h2>Текущий курс (XMLHttpRequest)</h2>
+        <div id="loader1" class="loader">Загрузка...</div>
+        <table id="table1" style="display:none;">
+            <thead>
+                <tr><th>Флаг</th><th>Страна</th><th>Валюта (EN)</th><th>Валюта (BY)</th><th>Курс</th></tr>
+            </thead>
+            <tbody id="body1"></tbody>
+        </table>
+    </div>
+
+    <!-- ЗАДАНИЕ 2 -->
+    <div id="tab2" class="tab-content">
+        <h2>Динамика курса за период (Промисификация)</h2>
+        <div>
+            <input type="date" id="startDate" />
+            <input type="date" id="endDate" />
+            <button class="action-btn" onclick="loadDynamics()">Показать</button>
+        </div>
+        <div id="loader2" class="loader" style="display:none;">Загрузка...</div>
+        <table id="table2" style="display:none;">
+            <thead>
+                <tr><th>Дата</th><th>Курс (BYN)</th></tr>
+            </thead>
+            <tbody id="body2"></tbody>
+        </table>
+    </div>
+
+    <!-- ЗАДАНИЕ 3 -->
+    <div id="tab3" class="tab-content">
+        <h2>Конвертация валют (Fetch / async-await)</h2>
+        <p>Валюта 18 (Швеция) в сравнении с соседними (17 — Афганистан, 19 — Украина)</p>
+        <div id="loader3" class="loader">Загрузка...</div>
+        <table id="table3" style="display:none;">
+            <thead>
+                <tr><th>Страна</th><th>Валюта</th><th>Курс к BYN</th></tr>
+            </thead>
+            <tbody id="body3"></tbody>
+        </table>
+    </div>
 
     <script>
-        // Тут мы используем XMLHttpRequest (как требуют в задании),
-        // но обращаемся к нашему серверу (/api/rate/SEK), а не напрямую к Нацбанку.
-        const request = new XMLHttpRequest();
-        request.open("GET", "/api/rate/SEK", true); 
+        // Переключение вкладок
+        function openTab(num) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tabs button').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('tab' + num).classList.add('active');
+            document.querySelectorAll('.tabs button')[num - 1].classList.add('active');
 
-        request.onload = function() {
-            if (request.status === 200) {
-                let data = JSON.parse(request.responseText);
-                
-                document.getElementById("loading").style.display = "none";
-                document.getElementById("resultTable").style.display = "table";
+            // Автоматическая загрузка данных при открытии вкладки
+            if (num === 1 && document.getElementById('body1').innerHTML === '') loadTask1();
+            if (num === 3 && document.getElementById('body3').innerHTML === '') loadTask3();
+        }
 
-                document.getElementById("tableBody").innerHTML = `
-                    <tr>
-                        <td><img src="https://flagcdn.com/w40/se.png" alt="Швеция" style="width: 30px;"></td>
-                        <td>Швеция</td>
-                        <td>${data.Cur_Name}</td>
-                        <td>Шведская крона</td>
-                        <td>${data.Cur_OfficialRate} BYN (за ${data.Cur_Scale} ед.)</td>
-                    </tr>
-                `;
-            } else {
-                document.getElementById("loading").innerText = "Ошибка загрузки: " + request.status;
+        // --- ЗАДАНИЕ 1 ---
+        function loadTask1() {
+            const request = new XMLHttpRequest();
+            request.open("GET", "/api/rate/SEK", true);
+            request.onload = function() {
+                if (request.status === 200) {
+                    let data = JSON.parse(request.responseText);
+                    document.getElementById("loader1").style.display = "none";
+                    document.getElementById("table1").style.display = "table";
+                    document.getElementById("body1").innerHTML = `
+                        <tr>
+                            <td><img src="https://flagcdn.com/w40/se.png" style="width:30px;"></td>
+                            <td>Швеция</td>
+                            <td>${data.Cur_Name}</td>
+                            <td>Шведская крона</td>
+                            <td>${data.Cur_OfficialRate} BYN (за ${data.Cur_Scale} ед.)</td>
+                        </tr>
+                    `;
+                }
+            };
+            request.send();
+        }
+
+        // --- ЗАДАНИЕ 2 (Промисификация) ---
+        // Оборачиваем старый XMLHttpRequest в Promise
+        function httpGet(url) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', url, true);
+                xhr.onload = () => {
+                    if (xhr.status === 200) resolve(JSON.parse(xhr.responseText));
+                    else reject(new Error(xhr.statusText));
+                };
+                xhr.onerror = () => reject(new Error("Network Error"));
+                xhr.send();
+            });
+        }
+
+        function loadDynamics() {
+            let start = document.getElementById("startDate").value;
+            let end = document.getElementById("endDate").value;
+            
+            if(!start || !end) {
+                alert("Выберите даты начала и конца периода!");
+                return;
             }
-        };
 
-        request.send();
+            document.getElementById("loader2").style.display = "block";
+            document.getElementById("table2").style.display = "none";
+
+            // Вызываем промис
+            httpGet(`/api/dynamics/SEK?start=${start}&end=${end}`)
+                .then(data => {
+                    document.getElementById("loader2").style.display = "none";
+                    document.getElementById("table2").style.display = "table";
+                    
+                    let tbody = document.getElementById("body2");
+                    tbody.innerHTML = "";
+                    // API Нацбанка возвращает массив с датами и курсами
+                    data.forEach(item => {
+                        let date = item.Date.split("T")[0]; // Отрезаем время
+                        tbody.innerHTML += `<tr><td>${date}</td><td>${item.Cur_OfficialRate}</td></tr>`;
+                    });
+                })
+                .catch(error => {
+                    alert("Ошибка: " + error.message);
+                    document.getElementById("loader2").style.display = "none";
+                });
+        }
+
+        // --- ЗАДАНИЕ 3 (Fetch + Async/Await) ---
+        async function loadTask3() {
+            try {
+                // Вызываем наш API на сервере
+                const response = await fetch("/api/convert");
+                const data = await response.json(); // Получаем массив из 3 валют
+
+                document.getElementById("loader3").style.display = "none";
+                document.getElementById("table3").style.display = "table";
+
+                let tbody = document.getElementById("body3");
+                tbody.innerHTML = "";
+
+                // Данные приходят в порядке: 0 - Афганистан, 1 - Швеция, 2 - Украина
+                let countries = ["Афганистан (17)", "Швеция (18)", "Украина (19)"];
+                let flags = ["af", "se", "ua"];
+
+                data.forEach((item, index) => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${countries[index]} <img src="https://flagcdn.com/w20/${flags[index]}.png" style="width:20px; vertical-align: middle;"></td>
+                            <td>${item.Cur_Name}</td>
+                            <td>${item.Cur_OfficialRate} BYN</td>
+                        </tr>
+                    `;
+                });
+
+            } catch (error) {
+                alert("Ошибка Fetch: " + error.message);
+            }
+        }
     </script>
 </body>
 </html>
