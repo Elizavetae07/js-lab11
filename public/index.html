@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <title>Ребковец Елизавета — Лаба 11 (Вариант 18)</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; text-align: center; }
+        table { border-collapse: collapse; margin: 20px auto; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 80%; max-width: 800px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        th { background-color: #00509e; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .flag { font-size: 30px; }
+        #loading { color: #e67e22; font-weight: bold; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <h2>Курс валюты: Швеция (Шведская крона)</h2>
+    <div id="loading">Загрузка данных...</div>
+    
+    <table id="resultTable" style="display:none;">
+        <thead>
+            <tr>
+                <th>Флаг</th>
+                <th>Страна</th>
+                <th>Название валюты (EN)</th>
+                <th>Название валюты (BY)</th>
+                <th>Курс к BYN</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+
+    <script>
+        // Тут мы используем XMLHttpRequest (как требуют в задании),
+        // но обращаемся к нашему серверу (/api/rate/SEK), а не напрямую к Нацбанку.
+        const request = new XMLHttpRequest();
+        request.open("GET", "/api/rate/SEK", true); 
+
+        request.onload = function() {
+            if (request.status === 200) {
+                let data = JSON.parse(request.responseText);
+                
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("resultTable").style.display = "table";
+
+                document.getElementById("tableBody").innerHTML = `
+                    <tr>
+                        <td class="flag">🇸🇪</td>
+                        <td>Швеция</td>
+                        <td>${data.Cur_Name}</td>
+                        <td>Шведская крона</td>
+                        <td>${data.Cur_OfficialRate} BYN (за ${data.Cur_Scale} ед.)</td>
+                    </tr>
+                `;
+            } else {
+                document.getElementById("loading").innerText = "Ошибка загрузки: " + request.status;
+            }
+        };
+
+        request.send();
+    </script>
+</body>
+</html>
