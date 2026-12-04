@@ -41,32 +41,46 @@ app.get('/api/rate/:currency', async (req, res) => {
             document.getElementById("loader2").style.display = "block";
             document.getElementById("table2").style.display = "none";
 
-            httpGet(`/api/dynamics/SEK?start=${start}&end=${end}`)
-                .then(data => {
-                    document.getElementById("loader2").style.display = "none";
-                    
-                    // Проверяем, пришел ли массив
-                    if (!Array.isArray(data) || data.length === 0) {
-                        // Если данных нет, выводим сообщение прямо в таблицу, без алертов
-                        document.getElementById("table2").style.display = "table";
-                        document.getElementById("body2").innerHTML = `<tr><td colspan="2" style="color: red; font-weight: bold;">Нет данных за этот период. Возможно, это выходные или праздники. Попробуйте выбрать будние дни (например, с 1 по 10 ноября).</td></tr>`;
-                        return;
-                    }
+            // --- ЗАДАНИЕ 2: Динамика курса за период (с защитой от старых дат) ---
+app.get('/api/dynamics/:currency', async (req, res) => {
+    try {
+        let { start, end } = req.query;
+        
+        // 1. Превращаем строки в объекты Date
+        let startDate = new Date(start);
+        let endDate = new Date(end);
+        let today = new Date();
+        
+        // 2. Вычисляем дату "год назад" (максимально допустимая глубина)
+        let minDate = new Date();
+        minDate.setDate(today.getDate() - 365); 
 
-                    document.getElementById("table2").style.display = "table";
-                    let tbody = document.getElementById("body2");
-                    tbody.innerHTML = "";
-                    
-                    data.forEach(item => {
-                        let date = item.Date.split("T")[0]; 
-                        tbody.innerHTML += `<tr><td>${date}</td><td>${item.Cur_OfficialRate}</td></tr>`;
-                    });
-                })
-                .catch(error => {
-                    document.getElementById("loader2").style.display = "none";
-                    document.getElementById("table2").style.display = "table";
-                    document.getElementById("body2").innerHTML = `<tr><td colspan="2" style="color: red;">Ошибка сети: проверьте соединение.</td></tr>`;
-                });
+        // 3. Если пользователь выбрал слишком старую дату — сдвигаем её
+        if (startDate < minDate) {
+            startDate = minDate;
+        }
+        
+        // 4. Если дата конца в будущем — ставим сегодня
+        if (endDate > today) {
+            endDate = today;
+        }
+
+        // 5. Если после сдвига начало стало позже конца — ставим начало = конец
+        if (startDate > endDate) {
+            startDate = endDate;
+        }
+
+        // Форматируем в YYYY-MM-DD для API
+        const formatDate = (d) => d.toISOString().split('T')[0];
+        
+        const url = `https://api.nbrb.by/exrates/rates/dynamics/${req.params.currency}?startDate=${formatDate(startDate)}&endDate=${formatDate(endDate)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
         }
 
 // --- ЗАДАНИЕ 3: Конвертация (получаем сразу несколько валют) ---
